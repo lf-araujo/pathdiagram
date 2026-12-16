@@ -1,0 +1,22 @@
+s1 <- c(umxPath("a", to = "b"), umxPath("a", "b", fixedAt = 1), umxPath(c("a", "b"), to = "c", values = c(.2, .3), labels = c("x", "y")))
+s2 <- c(umxPath("a", with = "b", values = .3, labels = "r", lbound = -1, ubound = 1), umxPath(cov = c("a", "b")), umxPath(var = c("a", "b")))
+s3 <- c(umxPath(var = "a", fixedAt = 1), umxPath(var = "a", values = .5, lbound = .01), umxPath(means = c("a", "b")), umxPath(means = "a", fixedAt = 0))
+s4 <- c(umxPath(v1m0 = c("a1", "e1")), umxPath(v.m. = "x"), umxPath(v0m0 = "x"), umxPath(v.m0 = "x", values = .4), umxPath(v0m. = "x"), umxPath(v0m. = "x", values = 2))
+s5 <- c(umxPath(v1m0 = "a", labels = c("va", "ma")), umxPath(v.m. = c("a", "b"), lbound = -3, ubound = 5))
+s6 <- c(umxPath(fromEach = c("a1", "e1"), to = "X1", lbound = .000001), umxPath(fromEach = c("a", "b"), to = c("b", "c", "d"), values = .1))
+s7 <- c(umxPath(unique.bivariate = c("a", "b", "c")), umxPath(unique.pairs = c("c", "b", "a")), umxPath(unique.bivariate = c("b", "a"), to = c("c", "a")))
+s8 <- c(umxPath(defn = "age"), umxPath(defn = c("age", "site")), umxPath(defn = "d1", labels = "age"), umxPath(fromEach = "def_age", to = c("X1", "Y1")))
+s9 <- c(umxPath("F", to = c("x", "y", "z"), firstAt = 1), umxPath("F", to = c("x", "y"), freeAt = .5), umxPath("F", to = c("x", "y"), free = c(FALSE, TRUE)))
+s10 <- c(umxPath(Cholesky = c("a1", "a2", "a3"), to = c("x", "y", "z")), umxPath(Cholesky = c("a1", "a2"), to = c("x", "y", "z")))
+s11 <- c(umxPath(c("x", "y", "z"), forms = "F", hasMeans = TRUE), umxPath(c("x", "y", "z"), forms = "F", hasMeans = FALSE))
+s12 <- c(umxPath(c("a", "b"), to = c("c", "d"), connect = "all.pairs"), umxPath(c("a", "b", "c"), connect = "unique.pairs", arrows = 2), umxPath(c("a", "b"), arrows = 2))
+s13 <- c(mxPath(from="X1",to=c("Z1_ob","Y2","X2"), free=c(FALSE,TRUE,TRUE), value=c(1.0,1.0,1.0) , arrows=1, label=c("x1l__varA1","b","a") ),
+  mxPath(from="a1",to=c("a1","a5","a3"), free=c(FALSE,TRUE,TRUE), value=c(1.0,-.36,.51) , arrows=2, label=c("VAR_a1","COV1","COV5") ),
+  mxPath(from="one",to=c("X1_ob","X2_ob"), free=F, value=0, arrows=1))
+s14 <- c(mxPath(c("a", "b"), c("a", "b"), "all.bivariate"), mxPath(c("a", "b"), arrows = 2, free = c(T, F), lbound = 1e-6, ubound = c(NA, 9)))
+ps <- paste0("p", 1:3); w <- 3
+s15 <- c(umxPath(ps[1:(w - 1)], ps[2:w], values = sqrt(0.6)), umxPath(var = ps[-1], values = 2^2 / 8), umxPath(rep("g", 3), to = ps, labels = paste("l", 1:3, sep = "_")))
+load1 <- mxPath("I", to = c("y1", "y2"), free = FALSE, values = 1)
+load2 <- umxPath("S", to = c("y1", "y2"), free = FALSE, labels = c("data.age1", "data.age2"))
+s16 <- list(load1, load2, umxPath(v.m. = c("I", "S")))
+s17 <- c(s16, umxPath("I", with = "S"))

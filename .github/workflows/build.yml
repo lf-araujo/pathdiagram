@@ -1,0 +1,116 @@
+# Tests and builds the program on the three systems. A tag v* also publishes
+# the three archives as a release.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, target: linux-x86_64 }       # an older glibc runs on more systems
+          - { os: windows-latest, target: windows-x86_64 }
+          - { os: macos-latest, target: macos-universal }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: "2.4.0"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Dependencies
+        run: nimble install -y --depsOnly
+
+      - name: Tests
+        run: nimble test
+
+      - name: Build
+        run: |
+          mkdir -p dist
+          build() { nim c -d:release --hints:off "$@" src/pathdiagram.nim; }
+          case "$RUNNER_OS" in
+            Linux) build -o:dist/pathdiagram ;;
+            Windows) build --passL:-static -o:dist/pathdiagram.exe ;;
+            macOS)
+              export MACOSX_DEPLOYMENT_TARGET=11.0
+              build --cpu:arm64 --passC:"-arch arm64" --passL:"-arch arm64" --nimcache:build/arm64 -o:build/pathdiagram-arm64
+              build --cpu:amd64 --passC:"-arch x86_64" --passL:"-arch x86_64" --nimcache:build/amd64 -o:build/pathdiagram-amd64
+              bash scripts/mac-app.sh build/pathdiagram-arm64 build/pathdiagram-amd64 ;;
+          esac
+          cp README.org LICENSE examples/ace.R dist/
+          cp src/umxpaths/fonts/DejaVu-LICENSE.txt dist/
+
+      - name: The built program draws, and its window opens
+        run: |
+          case "$RUNNER_OS" in
+            Linux) exe=dist/pathdiagram; sudo apt-get update -q; sudo apt-get install -yq xvfb imagemagick libx11-6 libxcursor1 libxext6 libxkbcommon0 libgl1 libegl1
+                   Xvfb :99 -screen 0 1400x900x24 & export DISPLAY=:99; sleep 2 ;;
+            Windows) exe=dist/pathdiagram.exe ;;
+            macOS) exe="dist/Path Diagram.app/Contents/MacOS/pathdiagram" ;;
+          esac
+          mkdir -p shots
+          "$exe" examples/ace.R shots/ace.png
+          test -s shots/ace.png
+          "$exe" edit examples/ace.R & pid=$!
+          sleep 8
+          case "$RUNNER_OS" in
+            Linux) import -window root shots/window.png || true ;;
+            macOS) screencapture -x shots/window.png || true ;;
+            Windows) powershell -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; \$i=New-Object System.Drawing.Bitmap \$b.Width,\$b.Height; [System.Drawing.Graphics]::FromImage(\$i).CopyFromScreen(0,0,0,0,\$i.Size); \$i.Save('shots/window.png')" || true ;;
+          esac
+          kill -0 $pid          # still running: it did not crash
+          kill $pid
+
+      - name: Archive
+        run: |
+          name=pathdiagram-${{ matrix.target }}
+          mv dist "$name"
+          case "$RUNNER_OS" in
+            Linux) tar czf "$name.tar.gz" "$name" ;;
+            Windows) 7z a "$name.zip" "$name" ;;
+            macOS) ditto -c -k --keepParent "$name" "$name.zip" ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pathdiagram-${{ matrix.target }}
+          path: |
+            pathdiagram-*.tar.gz
+            pathdiagram-*.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-${{ matrix.target }}
+          path: shots
+          if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pathdiagram-*
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" pathdiagram-* --repo "$GITHUB_REPOSITORY" --title "pathdiagram $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

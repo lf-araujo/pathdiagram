@@ -1,0 +1,109 @@
+#+TITLE: pathdiagram
+
+Draws the path diagram of a ~umxPath()~ / ~mxPath()~ list, straight from the code, and
+lets you edit the list as a diagram. One program for Linux, Windows and macOS; it needs
+nothing else installed, not even R.
+
+[[file:examples/ace.png]]
+
+#+begin_src R :eval never
+  ace <- c(
+    umxPath(v1m0 = c("a1", "c1", "e1")),
+    umxPath("a1", to = "X", values = .6, labels = "a"),
+    umxPath("c1", to = "X", values = .3, labels = "c"),
+    umxPath("e1", to = "X", values = .5, labels = "e"),
+    umxPath(defn = "age"),
+    umxPath("def_age", to = "X", values = 0, labels = "b_age"),
+    umxPath(v0m. = "X", labels = c("v_X", "m_X"))
+  )
+  #@ place a1 60,60 c1 160,60 e1 260,60 X 160,200 def_age 340,200 one 160,320
+#+end_src
+
+The list is the diagram's only source. Write it for one twin and hand the same list to
+~umxTwinMaker()~. R does not have to run: the file is read as text.
+
+* Install
+
+Download the file for your system from the Releases page, or from the latest run on the
+Actions page, and unpack it. The programs are not signed, so the first time Windows asks
+for "More info" and "Run anyway", and macOS for "Open Anyway" in System Settings, Privacy
+& Security. With Nim installed, ~nimble install~ in this folder builds it instead.
+
+Double-click it, or run ~pathdiagram~ without a file, and choose a file in the window.
+
+* Command line
+
+#+begin_src sh
+  pathdiagram                                 # choose a file in the window
+  pathdiagram model.R                         # open it on the canvas
+  pathdiagram model.R figure.png              # or .svg
+  pathdiagram notebook.org figure.png --list=ace
+  pathdiagram notebook.org --lists            # which lists the file has
+  pathdiagram model.R --place                 # write positions into the file
+  pathdiagram model.R --flat                  # the list as one umxPath() per arrow
+#+end_src
+
+~--show=labels|values|both|none~ chooses the text on the arrows, ~--no-means~ and
+~--no-variances~ leave those out. ~pathdiagram --help~ lists the rest.
+
+* The canvas
+
+Every edit is made in the R code: moving a variable changes its ~#@ place~ comment, a new
+arrow adds a ~umxPath()~ line, and changing one arrow of a grouped call rewrites only that
+call. The rest of the file keeps its wording and comments. Each edit is read back before
+it counts; one that would not give exactly the model on the canvas is refused.
+
+| Open (~Ctrl+O~)               | another file: type part of its name, a path, or a name for a new one  |
+| Select (~S~)                  | drag variables; drag on empty space, or Shift-click, for several      |
+| Path (~P~), Covariance (~C~)  | drag between two variables; Covariance on one variable: its variance  |
+| Latent (~L~), Observed (~O~), Definition (~D~) | click where it goes, then type its name              |
+| Double-click, or ~Enter~      | edit the selected arrow's label, value and bounds, or a name          |
+| ~Delete~                      | remove what is selected                                               |
+| Wheel; middle or right drag   | zoom; move the view (~F~: everything in view)                         |
+| ~Ctrl+Z~, ~Ctrl+Y~            | undo, redo                                                            |
+| ~Ctrl+S~, ~Ctrl+R~            | save; read the file again                                             |
+
+On macOS, ~Cmd~ does the same as ~Ctrl~.
+
+A new latent variable is standardised (~v1m0~), an observed one has a free mean and
+variance (~v.m.~). A file saved elsewhere, in an editor, is read again as long as the
+canvas has no unsaved changes.
+
+* In an editor
+
+[[https://github.com/lf-araujo/wkbenchless][wkbenchless]] opens the list at the cursor with the ~wkb-pathdiagram~ package. Any other
+editor can run ~pathdiagram edit FILE --line=N~.
+
+* Positions
+
+Variables are placed in rows automatically. To move some, put ~#@~ comments below the
+list, in the same block; R ignores them:
+
+#+begin_src R :eval never
+  #@ place a1 60,60 X 160,200     # x,y of the centre; y grows downwards
+  #@ observed X                   # draw as a square
+  #@ latent F                     # draw as a circle
+#+end_src
+
+A path list does not say what is observed. Unless ~manifests~ / ~manifestVars~ in the code
+do, a variable that receives paths and sends none is a square; ~#@ observed~ and
+~#@ latent~ settle the others.
+
+* What it reads
+
+All of ~umxPath()~'s shortcuts and ~mxPath()~, in ~c()~ or ~list()~, in ~umxRAM()~ /
+~mxModel()~, or as named objects listed later; vectors, ~paste0()~, ~rep()~ and
+arithmetic. Paths built in loops or functions, or from values only R knows, are reported
+with their line and not drawn.
+
+* Builds and tests
+
+Every push is tested and built on Linux, Windows and macOS (=.github/workflows/build.yml=).
+Pushing a tag such as ~v0.1.0~ also puts the three programs on the Releases page.
+
+#+begin_src sh
+  nimble test                                                          # reader, writer, pictures, canvas
+  Rscript tests/compare_umx.R build/pathdiagram tests/battery.R        # against umx itself
+#+end_src
+
+Code MIT. DejaVu Sans (=src/umxpaths/fonts/=) has its own licence, next to it.
